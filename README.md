@@ -132,6 +132,17 @@ cargo ndk -t arm64-v8a -t armeabi-v7a -P 31 clippy -p whale-telemetry --all-feat
 The CI runs the same, and each library alone, with and without its
 features, so none depends on a feature of another by accident.
 
+The rules every library keeps are tests in [`checks`](checks), over the
+repository's own files (`cargo test -p sdk-checks`, also part of the tests
+above): a `whale-*` folder with its manifest and README, the metadata, no
+dependency but `whale-android`, one Bevy without its default features,
+versions written in each crate (no `workspace = true`, so a game can take
+one library by `git`), the Java in its own package and folder, a Rust
+function for every `native` method, no key, and nothing of a game (no other
+Java package, no environment variable read by a library, no issue number or
+game path in a README). A failing check is fixed in the library. If the
+check is what is wrong, fix it and plant the case that fooled it.
+
 ## License
 
 Licensed under either of [Apache License, Version 2.0](LICENSE-APACHE) or

@@ -1,6 +1,7 @@
-# The SDK's checks, on every pull request and on each push to main: Rust on
-# the host (format, lints with warnings as errors, tests, each library
-# alone), the Rust of Android (cargo-ndk) and the Java of every module.
+# The SDK's checks, on every pull request and on each push to main: the
+# rules every library keeps (`checks`), Rust on the host (format, lints with
+# warnings as errors, tests, each library alone), the Rust of Android
+# (cargo-ndk) and the Java of every module.
 name: CI
 
 on:
@@ -20,6 +21,20 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
+  # The rules alone, quick: a library that breaks one fails here first.
+  rules:
+    name: Library rules
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: The rules every library keeps
+        run: cargo test -p sdk-checks
+
   rust:
     name: Rust
     runs-on: ubuntu-latest
