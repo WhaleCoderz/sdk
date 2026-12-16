@@ -1,0 +1,29 @@
+// The remote config library's Android module (:whale-remote-config). The
+// game's build includes it (android/settings.gradle) and brings the Android
+// Gradle plugin: the id goes without a version, which the root build already
+// sets.
+plugins {
+    id 'com.android.library'
+}
+
+android {
+    namespace 'br.com.whalecoderz.remoteconfig'
+    compileSdk 36
+
+    defaultConfig {
+        // The game's floor (GameActivity needs API 31).
+        minSdk 31
+        consumerProguardFiles 'consumer-rules.pro'
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    // Firebase Remote Config (the Java API), from the libraries' catalog,
+    // under the same BOM as the telemetry library's.
+    implementation platform(whale.firebase.bom)
+    implementation whale.firebase.config
+}

@@ -1,0 +1,116 @@
+# The SDK's checks, on every pull request and on each push to main: Rust on
+# the host (format, lints with warnings as errors, tests, each library
+# alone), the Rust of Android (cargo-ndk) and the Java of every module.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  rust:
+    name: Rust
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Format
+        run: cargo fmt --all --check
+
+      - name: Clippy
+        run: |
+          cargo clippy --workspace --all-targets -- -D warnings
+          cargo clippy --workspace --all-targets --all-features -- -D warnings
+
+      - name: Tests
+        run: cargo test --workspace --all-features
+
+      # Each library alone, with and without its features, so none leans
+      # on a feature another crate of the workspace turns on.
+      - name: Each library alone
+        shell: bash
+        run: |
+          set -euo pipefail
+          for dir in whale-*/; do
+            name=$(basename "$dir")
+            cargo clippy -p "$name" --all-targets -- -D warnings
+            cargo clippy -p "$name" --all-targets --all-features -- -D warnings
+            cargo test -p "$name"
+            cargo test -p "$name" --all-features
+          done
+
+      - name: The example runs
+        run: cargo run -p rewarded-example
+
+  android:
+    name: Android Rust
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+          targets: aarch64-linux-android, armv7-linux-androideabi
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: cargo-ndk
+        run: cargo install cargo-ndk --locked
+
+      # Bevy for Android needs an activity (`android-game-activity`), which
+      # a game always turns on: the example stays out, and the libraries
+      # with a Bevy layer get it here.
+      - name: Clippy for Android
+        shell: bash
+        run: |
+          set -euo pipefail
+          # GitHub's image names its newest NDK; elsewhere cargo-ndk finds one.
+          if [ -n "${ANDROID_NDK_LATEST_HOME:-}" ]; then
+            export ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME"
+          fi
+          ndk=(cargo ndk -t arm64-v8a -t armeabi-v7a -P 31 clippy)
+          "${ndk[@]}" --workspace --exclude rewarded-example --all-targets -- -D warnings
+          for dir in whale-*/; do
+            name=$(basename "$dir")
+            extra=()
+            if grep -q '^bevy = ' "$dir/Cargo.toml"; then
+              extra=(--features bevy/android-game-activity)
+            fi
+            "${ndk[@]}" -p "$name" --all-targets --all-features "${extra[@]}" -- -D warnings
+          done
+
+  java:
+    name: Java
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Gradle 8.11 refuses a JDK newer than it knows.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Compile every module
+        run: ./gradlew compileReleaseJavaWithJavac --console=plain

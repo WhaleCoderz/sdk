@@ -1,0 +1,26 @@
+// The consent library's Android module (:whale-consent). The game's build
+// includes it (android/settings.gradle) and brings the Android Gradle
+// plugin: the id goes without a version, which the root build already sets.
+plugins {
+    id 'com.android.library'
+}
+
+android {
+    namespace 'br.com.whalecoderz.consent'
+    compileSdk 36
+
+    defaultConfig {
+        // The game's floor (GameActivity needs API 31).
+        minSdk 31
+        consumerProguardFiles 'consumer-rules.pro'
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    // Google's consent SDK (UMP), from the libraries' catalog.
+    implementation whale.ump
+}

@@ -1,0 +1,26 @@
+[package]
+name = "whale-ads"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "Rewarded ads on Google's GMA Next-Gen SDK with AdMob mediation, for Rust games on Android"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/WhaleCoderz/sdk"
+readme = "README.md"
+
+[lib]
+name = "whale_ads"
+
+[features]
+# A stand-in for the ad SDK on a desktop: every place has an ad, and it
+# ends as the game asks (`Fake`, `FakeOutcome`).
+fake = []
+
+[dependencies]
+# What the library says (a silent SDK, a dropped Java news); the game's
+# logger prints it.
+log = "0.4"
+
+[target.'cfg(target_os = "android")'.dependencies]
+whale-android = { path = "../whale-android" }
+jni = "0.22"

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- The advertising id (Android 13+ asks for this permission). -->
+    <uses-permission android:name="com.google.android.gms.permission.AD_ID" />
+
+    <application>
+        <!-- The store the install came from, for Tenjin: the app sets the
+             placeholder (manifestPlaceholders, `googleplay`). -->
+        <meta-data
+            android:name="TENJIN_APP_STORE"
+            android:value="${tenjinAppStore}" />
+    </application>
+
+</manifest>

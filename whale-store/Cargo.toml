@@ -1,0 +1,26 @@
+[package]
+name = "whale-store"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "In-app purchases with RevenueCat over Google Play Billing, for Rust games on Android"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/WhaleCoderz/sdk"
+readme = "README.md"
+
+[lib]
+name = "whale_store"
+
+[features]
+# A stand-in for the store on a desktop: products with made-up prices, a
+# purchase that ends as the game asks, a refund (`Fake`, `FakeOutcome`).
+fake = []
+
+[dependencies]
+# What the library says (a dropped record, a dropped Java news); the game's
+# logger prints it.
+log = "0.4"
+
+[target.'cfg(target_os = "android")'.dependencies]
+whale-android = { path = "../whale-android" }
+jni = "0.22"

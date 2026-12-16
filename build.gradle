@@ -1,0 +1,5 @@
+// The Android Gradle plugin for the library modules; a game's root build
+// sets its own instead.
+plugins {
+    alias(whale.plugins.android.library) apply false
+}

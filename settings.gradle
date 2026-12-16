@@ -1,0 +1,35 @@
+// The SDK's own build: each library's Android module, so the Java compiles
+// without a game (`./gradlew compileReleaseJavaWithJavac`). A game includes
+// the same modules from its own settings (README.md, "Using them in a game").
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    // The SDK versions, under the name a game's build gives them too.
+    versionCatalogs {
+        whale {
+            from(files('gradle/libs.versions.toml'))
+        }
+    }
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
+rootProject.name = 'whalecoderz-sdk'
+
+// Each folder with an `android/build.gradle` is a module named as the
+// folder (`:whale-ads`).
+file('.').eachDir { dir ->
+    if (new File(dir, 'android/build.gradle').exists()) {
+        include ":${dir.name}"
+        project(":${dir.name}").projectDir = new File(dir, 'android')
+    }
+}

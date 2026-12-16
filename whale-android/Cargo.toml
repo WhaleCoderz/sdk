@@ -1,0 +1,17 @@
+[package]
+name = "whale-android"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "JNI calls from Rust into an Android game's Java, through the current activity"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/WhaleCoderz/sdk"
+readme = "README.md"
+
+[lib]
+name = "whale_android"
+
+[target.'cfg(target_os = "android")'.dependencies]
+jni = "0.22"
+# The warnings of a call that failed; the game's logger prints them.
+log = "0.4"

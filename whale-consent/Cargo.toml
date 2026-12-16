@@ -1,0 +1,31 @@
+[package]
+name = "whale-consent"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "Google's UMP consent for Rust games on Android, with an optional Bevy layer"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/WhaleCoderz/sdk"
+readme = "README.md"
+
+[lib]
+name = "whale_consent"
+
+[features]
+# The Bevy layer: `ConsentPlugin`, the `ConsentAnswered` message, the `Calm`
+# resource and the game's stop while a form is on screen (`hold`).
+bevy = ["dep:bevy"]
+# A stand-in for UMP on a desktop: an answer comes at once.
+fake = []
+
+[dependencies]
+# What the library says (a failed call, the game held); the game's logger
+# prints it.
+log = "0.4"
+# The stop is winit's own wait (`WinitSettings`). `x11` only lets winit build
+# on Linux, alone: a game brings its own window backends.
+bevy = { version = "0.19.1", default-features = false, features = ["std", "bevy_winit", "x11"], optional = true }
+
+[target.'cfg(target_os = "android")'.dependencies]
+whale-android = { path = "../whale-android" }
+jni = "0.22"

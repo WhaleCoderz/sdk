@@ -1,0 +1,27 @@
+// The store library's Android module (:whale-store). The game's build
+// includes it (android/settings.gradle) and brings the Android Gradle
+// plugin: the id goes without a version, which the root build already sets.
+plugins {
+    id 'com.android.library'
+}
+
+android {
+    namespace 'br.com.whalecoderz.store'
+    compileSdk 36
+
+    defaultConfig {
+        // The game's floor (GameActivity needs API 31).
+        minSdk 31
+        consumerProguardFiles 'consumer-rules.pro'
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    // RevenueCat over Google Play Billing (it brings the Billing library
+    // and the BILLING permission), from the libraries' catalog.
+    implementation whale.revenuecat
+}

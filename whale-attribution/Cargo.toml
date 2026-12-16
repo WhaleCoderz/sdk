@@ -1,0 +1,21 @@
+[package]
+name = "whale-attribution"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "Install attribution and ad revenue on the Tenjin SDK, for Rust games on Android"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/WhaleCoderz/sdk"
+readme = "README.md"
+
+[lib]
+name = "whale_attribution"
+
+[dependencies]
+# What the library says (an `ATTRIBUTION ...` line per call, a failed JNI
+# call); the game's logger prints it.
+log = "0.4"
+
+[target.'cfg(target_os = "android")'.dependencies]
+whale-android = { path = "../whale-android" }
+jni = "0.22"

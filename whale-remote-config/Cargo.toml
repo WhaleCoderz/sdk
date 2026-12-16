@@ -1,0 +1,21 @@
+[package]
+name = "whale-remote-config"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "Firebase Remote Config for Rust games on Android"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/WhaleCoderz/sdk"
+readme = "README.md"
+
+[lib]
+name = "whale_remote_config"
+
+[dependencies]
+# What the library says (one `REMOTE ...` line per call); the game's logger
+# prints it.
+log = "0.4"
+
+[target.'cfg(target_os = "android")'.dependencies]
+whale-android = { path = "../whale-android" }
+jni = "0.22"

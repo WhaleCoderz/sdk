@@ -1,0 +1,27 @@
+[package]
+name = "whale-telemetry"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "Firebase Analytics and Crashlytics for Rust games on Android, with a panic hook"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/WhaleCoderz/sdk"
+readme = "README.md"
+
+[lib]
+name = "whale_telemetry"
+
+[features]
+# The GPU error as a panic (`GpuErrorPlugin`): Bevy's own answer closes the
+# app with no report.
+bevy = ["dep:bevy"]
+
+[dependencies]
+# What the library says (one `TELEMETRY ...` line per call, a failed JNI
+# call); the game's logger prints it.
+log = "0.4"
+bevy = { version = "0.19.1", default-features = false, features = ["std", "bevy_render"], optional = true }
+
+[target.'cfg(target_os = "android")'.dependencies]
+whale-android = { path = "../whale-android" }
+jni = "0.22"
