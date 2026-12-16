@@ -1,4 +1,4 @@
-//! The game holds still while a consent form is on screen (#727). On some
+//! The game holds still while a consent form is on screen. On some
 //! GLES drivers (the PowerVR of a 32-bit LG K41S) the game's render thread
 //! and the form's web view deadlock: the driver waits for a free buffer of
 //! the game's surface from inside `eglMakeCurrent`, holding libEGL's
@@ -161,7 +161,7 @@ mod tests {
         want(true);
         app.update();
         assert!(held());
-        // Told in the frame of the stop, before the loop waits (#987).
+        // Told in the frame of the stop, before the loop waits.
         assert_eq!(app.world().resource::<Told>().0, [true]);
         assert_eq!(
             app.world().resource::<WinitSettings>().update_mode(true),

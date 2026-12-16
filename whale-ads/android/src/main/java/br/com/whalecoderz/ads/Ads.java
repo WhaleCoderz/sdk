@@ -34,7 +34,7 @@ import com.google.android.libraries.ads.mobile.sdk.rewarded.RewardedAdPreloader;
  *
  * One RewardedAdPreloader per place, each with its own unit: a place is its
  * index in the lists start gets. A load that fails goes to Rust with its
- * LoadAdError code (#710), and retry starts the place's preload over. Each
+ * LoadAdError code, and retry starts the place's preload over. Each
  * shown ad's news (on screen, reward, close) goes back tagged with the id
  * Rust gave it, and what each impression paid (onAdPaid) with the ad source
  * that filled it. Rust's watch ends an ad the SDK goes silent on.
@@ -42,7 +42,7 @@ import com.google.android.libraries.ads.mobile.sdk.rewarded.RewardedAdPreloader;
  * Nothing starts on its own: the game calls start once consent lets it
  * request ads, on each new activity. The first call starts the SDK and the
  * preloads, and registers what follows the activity (resumed and paused:
- * an ad covers the game while paused) and Android's network (#793).
+ * an ad covers the game while paused) and Android's network.
  */
 public final class Ads {
     private static final String TAG = "whale_ads";
@@ -53,7 +53,7 @@ public final class Ads {
     private static final int CLOSED = 2;
 
     // Where the service is at launch, as Rust's `Service` numbers it: the
-    // game's loading screen waits on it (#795).
+    // game's loading screen waits on it.
     private static final int SERVICE_UP = 1;
     private static final int SERVICE_OFFLINE = 2;
 
@@ -75,12 +75,12 @@ public final class Ads {
     private static boolean starting;
     /**
      * The SDK started and the preloads began, for the whole process: an
-     * activity that opens later in it finds the service already up (#806).
+     * activity that opens later in it finds the service already up.
      */
     private static volatile boolean serviceUp;
     /** The class of the game's activity: the ad's own activity is not it. */
     private static Class<?> gameClass;
-    /** Android has a validated connection (#793), main thread. */
+    /** Android has a validated connection, main thread. */
     private static boolean online;
     private static boolean watching;
     /** The lifecycle callbacks are registered, once per process. */
@@ -93,7 +93,7 @@ public final class Ads {
      * unit, `buffer` ads each. `keys` and `units` hold one place per line, in
      * the same order; a place with an empty unit never loads. The game calls
      * it on each new activity: the SDK starts once per process, and the
-     * service is told again for this launch (#806).
+     * service is told again for this launch.
      */
     public static void start(Activity activity, String appId, String keys, String units, int buffer) {
         activity.runOnUiThread(() -> begin(activity, appId, keys, units, buffer));
@@ -131,7 +131,7 @@ public final class Ads {
     }
 
     /**
-     * Follows the game's activity in front (#482: a new one after a
+     * Follows the game's activity in front (a new one after a
      * recreation has the same class). Main thread only.
      */
     private static void follow(Activity activity) {
@@ -173,11 +173,11 @@ public final class Ads {
     }
 
     /**
-     * Follows Android's default network (#793): when a connection is
+     * Follows Android's default network: when a connection is
      * validated again, Rust restarts the preloads that failed at once, since
      * the SDK's own retries wait ever longer. The callback is one for the
      * whole process, on `main`; the network at launch is read again for
-     * every activity (#806), so one that opens later in the same process
+     * every activity, so one that opens later in the same process
      * does not inherit the first one's "offline". Main thread only.
      */
     private static void watchNetwork(Activity activity) {
@@ -191,10 +191,10 @@ public final class Ads {
         Log.i(TAG, "ADS network " + (online ? "up" : "down") + " at launch"
                 + (serviceUp ? ", service already up" : ""));
         if (serviceUp) {
-            // The SDK of an earlier activity in this process (#806).
+            // The SDK of an earlier activity in this process.
             nativeService(SERVICE_UP);
         } else if (!online) {
-            // Nothing will come: the loading screen goes on at once (#795).
+            // Nothing will come: the loading screen goes on at once.
             nativeService(SERVICE_OFFLINE);
         }
         if (watching) {
@@ -267,7 +267,7 @@ public final class Ads {
             @Override
             public void onAdFailedToPreload(String id, LoadAdError error) {
                 // The SDK retries on its own, ever slower; Rust reports the
-                // failure and may start the preload over (retry, #710).
+                // failure and may start the preload over (retry).
                 int code = error.getCode().getValue();
                 Log.w(TAG, "ADS " + id + " failed to load: " + code + " " + error.getMessage());
                 nativeFailed(place, code);
@@ -277,7 +277,7 @@ public final class Ads {
     }
 
     /**
-     * Starts the place's preload over (#710): the SDK's own retries wait
+     * Starts the place's preload over: the SDK's own retries wait
      * longer after each failure, and a fresh start asks right away. Rust
      * calls it only for a place that failed, at most every RETRY_GAP.
      */

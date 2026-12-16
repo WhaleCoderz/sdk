@@ -27,7 +27,7 @@ pub struct ConsentFailed(pub Failure);
 
 /// The game stopped for a form (`true`, triggered in the frame of the
 /// stop, before the loop waits) or goes on after it (`false`). Each stop
-/// once; an observer answers it (#987: the game keeps it as the stage its
+/// once; an observer answers it (the game keeps it as the stage its
 /// process reached).
 #[derive(Event, Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ConsentHeld(pub bool);

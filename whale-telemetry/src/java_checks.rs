@@ -47,7 +47,7 @@ fn body_from<'a>(source: &'a str, signature: &str) -> Option<&'a str> {
 
 #[test]
 fn the_previous_exit_carries_the_stage_its_process_reached() {
-    // #987: the system's record, then "stage=" and the newest stage, or
+    // The system's record, then "stage=" and the newest stage, or
     // "none" for a process that died before its first.
     let record = body_from(EXITS, "static String record(").expect("ExitReasons.record exists");
     assert!(record.contains("\"none\""), "{record}");

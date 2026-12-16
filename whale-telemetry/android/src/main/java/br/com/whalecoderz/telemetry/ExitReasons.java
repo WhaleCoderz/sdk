@@ -10,14 +10,14 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 /**
- * Why the game's last processes ended, as the system recorded it (#628): a
+ * Why the game's last processes ended, as the system recorded it: a
  * process that dies before its report leaves, or in a way Crashlytics does
  * not catch, still has its reason here on the next start. Only a process the
  * player was looking at counts: the system ends background ones all the
  * time. A close with the process alive never shows here; that is
  * Telemetry.gameClosed.
  *
- * Each process also says how far its start got (#987): the game calls
+ * Each process also says how far its start got: the game calls
  * reach with the stage it just reached, the system keeps the newest one
  * with the process's exit (setProcessStateSummary), and the next start
  * writes it at the end of the PreviousExit's text, "stage=..." ("none" when
@@ -46,7 +46,7 @@ public final class ExitReasons {
     }
 
     /**
-     * The stage the process just reached (#987), at most 128 bytes: the
+     * The stage the process just reached, at most 128 bytes: the
      * system writes the newest one in this process's exit record, which the
      * next start reads. A Java stage is named here; the game's Rust ones
      * come through whale-telemetry's reach_stage. Never stops the game.
@@ -63,7 +63,7 @@ public final class ExitReasons {
 
     /**
      * The text of one exit: the system's record, then the stage its process
-     * reached (#987).
+     * reached.
      */
     static String record(String exit, byte[] stage) {
         String reached = stage == null || stage.length == 0

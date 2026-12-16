@@ -1,11 +1,11 @@
-//! How long a loading screen waits for the ad service (#795).
+//! How long a loading screen waits for the ad service.
 //!
 //! With a network, a launch waits until the SDK started and every place's
-//! preload began (`Ads.java` says so): before #795 the title opened first
-//! and the first ad buttons a player met often had no ad yet. The wait ends
-//! at [`WAIT`] anyway, so a slow network or a consent form never keeps the
-//! game shut. With no network at launch nothing comes: the game goes on at
-//! once.
+//! preload began (`Ads.java` says so): without the wait the title opened
+//! first and the first ad buttons a player met often had no ad yet. The
+//! wait ends at [`WAIT`] anyway, so a slow network or a consent form never
+//! keeps the game shut. With no network at launch nothing comes: the game
+//! goes on at once.
 
 use std::time::Duration;
 

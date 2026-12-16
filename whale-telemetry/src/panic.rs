@@ -1,4 +1,4 @@
-//! A panic reaches the crash report (#416, #418). The hook hands the
+//! A panic reaches the crash report. The hook hands the
 //! message and the place to `crash_log`, runs the hook that was there
 //! (Rust's: the message on stderr; on Android the logcat), so nothing that
 //! showed before is lost, and last the provider's `panicked`. On Android a
@@ -62,7 +62,7 @@ mod tests {
     use crate::testing::{Recorder, Sent};
 
     /// How this test's panic text ends: the hook is the whole process's, so
-    /// another test's panic comes through it too (#647).
+    /// another test's panic comes through it too.
     const OURS: &str = ": telemetry hook test 416";
 
     #[test]

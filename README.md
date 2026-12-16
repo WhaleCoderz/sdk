@@ -141,8 +141,9 @@ written in each crate (no `workspace = true`, so a game can take one
 library by `git`), the Java in its own package and folder, an exported
 `extern "system"` function for every `native` method, no key, and nothing
 of a game (no other Java package, no environment variable read by a
-library, no issue number or game path in a README). A failing check is fixed in the library. If the
-check is what is wrong, fix it and plant the case that fooled it.
+library, no issue number in any file, no game path in a README). A failing
+check is fixed in the library. If the check is what is wrong, fix it and
+plant the case that fooled it.
 
 ## License
 

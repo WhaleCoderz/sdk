@@ -25,7 +25,7 @@ pub struct Handles {
 }
 
 /// How the core reaches the JVM and the activity, read at every call and
-/// never kept (the activity changes on a recreation, #482): it runs the
+/// never kept (the activity changes on a recreation): it runs the
 /// closure it gets at most once, with handles that stay valid while the
 /// closure runs, or never when there is no JVM or activity at hand.
 pub type Source = fn(&mut dyn FnMut(Handles));

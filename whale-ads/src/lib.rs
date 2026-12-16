@@ -31,7 +31,7 @@ pub use bridge::AdMob;
 pub use fake::{Fake, FakeOutcome};
 pub use wait::{Leave, MAX_STEP, Service, WAIT, leave, step};
 
-/// The least time between two loads one place asks for (#710, #793): a
+/// The least time between two loads one place asks for: a
 /// place whose load failed asks again when a screen offers it or the game
 /// comes back in front, at most this often. The network coming back skips
 /// it.
@@ -57,7 +57,7 @@ pub enum AdResult {
     NoReward,
 }
 
-/// A place's ad failed to load (#710), with the SDK's error code
+/// A place's ad failed to load, with the SDK's error code
 /// (`LoadAdError.ErrorCode`'s value: 2 network, 3 no fill...).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct LoadFailure {
@@ -147,9 +147,9 @@ pub trait RewardedAds: Send + Sync + 'static {
     fn poll(&mut self) -> Option<AdResult>;
     /// Once a frame, with the places a screen offered with no ad ready
     /// since the last one (most frames none): a network whose loads failed
-    /// may ask again for them, at its own pace (#710).
+    /// may ask again for them, at its own pace.
     fn retry(&mut self, _wanted: &[usize]) {}
-    /// The next failed load to report (#710): once per place, until an ad
+    /// The next failed load to report: once per place, until an ad
     /// loads there again.
     fn load_failure(&mut self) -> Option<LoadFailure> {
         None
@@ -158,7 +158,7 @@ pub trait RewardedAds: Send + Sync + 'static {
     fn paid(&mut self) -> Option<AdPaid> {
         None
     }
-    /// Where the service is at launch, for a loading screen's wait (#795):
+    /// Where the service is at launch, for a loading screen's wait:
     /// a network without a start of its own is up at once.
     fn service(&self) -> Service {
         Service::Up

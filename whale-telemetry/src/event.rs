@@ -1,4 +1,4 @@
-//! One analytics event as Firebase takes it (#416): a name and its
+//! One analytics event as Firebase takes it: a name and its
 //! parameters, each a launched id of letters, digits and `_`; text or
 //! numbers as values; and the limits past which the SDK drops the event
 //! or cuts the value. Pure, so every event the game sends is tested.

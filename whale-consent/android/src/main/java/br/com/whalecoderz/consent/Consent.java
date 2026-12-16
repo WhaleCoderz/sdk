@@ -36,16 +36,16 @@ import java.util.Locale;
  *
  * At every start: the consent update (requestConsentInfoUpdate), with the
  * stored answer sent at once; the form where it is due, loaded while the
- * game plays and shown with the game held still (#727); the tries of the
+ * game plays and shown with the game held still; the tries of the
  * Rust rule (nativeRetry) and again when the network comes back; a form due
- * while the game is not calm waits until it is (calm, #801). The game holds
+ * while the game is not calm waits until it is (calm). The game holds
  * a privacy button that opens openPrivacyOptions. Every failed UMP call
  * (nativeFailed) and every step that gets through after failing
  * (nativeRecovered) go to Rust too, for the game's crash reports.
  *
  * Nothing starts on its own: the game calls start, which registers the
  * lifecycle callbacks that move a form whose activity went away to the
- * game's new one (#730). All the state lives on the main thread.
+ * game's new one. All the state lives on the main thread.
  */
 public final class Consent {
     private static final String TAG = "whale_consent";
@@ -79,30 +79,30 @@ public final class Consent {
     /** The game is held still for a form (src/hold.rs on the Rust side). */
     private static boolean holding;
     /**
-     * The activity whose form holds the game (#730): only its close or its
+     * The activity whose form holds the game: only its close or its
      * end lets the game go. A new activity in the same process may hold the
      * game before the old one's end reaches us.
      */
     private static WeakReference<Activity> holder = new WeakReference<>(null);
     /**
-     * The activity the consent form loads or shows for now (#730): the
+     * The activity the consent form loads or shows for now: the
      * close of an older one, that went away, does not end this one's try.
      */
     private static WeakReference<Activity> formFor = new WeakReference<>(null);
-    // The form's tries (#724): one load at a time, the next try waiting in
+    // The form's tries: one load at a time, the next try waiting in
     // `main`.
     private static boolean formLoading;
     private static Runnable nextTry;
-    // The update's tries (#793): one request at a time, the next waiting in
+    // The update's tries: one request at a time, the next waiting in
     // `main`, and whether the last one failed.
     private static boolean updating;
     private static boolean updateFailed;
     private static Runnable nextUpdate;
     /** The game's activity, for the tries the network triggers. */
     private static WeakReference<Activity> game = new WeakReference<>(null);
-    /** A form came due while the game was not calm and waits for it (#801). */
+    /** A form came due while the game was not calm and waits for it. */
     private static boolean formWaiting;
-    /** Android has a validated connection (#793). */
+    /** Android has a validated connection. */
     private static boolean online;
     private static boolean watching;
     /** The lifecycle callbacks are registered, once per process. */
@@ -147,7 +147,7 @@ public final class Consent {
     }
 
     /**
-     * A form on screen goes away with its activity (#727, #730): the
+     * A form on screen goes away with its activity: the
      * callbacks hand it to the game's new activity. Registered once, by the
      * first start.
      */
@@ -184,7 +184,7 @@ public final class Consent {
     }
 
     /**
-     * Where a consent step goes on (#730): the activity it began on, or,
+     * Where a consent step goes on: the activity it began on, or,
      * when that one went away, the game's activity now (a new one in the
      * same process). Null when neither can show anything.
      */
@@ -200,7 +200,7 @@ public final class Consent {
     }
 
     /**
-     * The consent update (#793). Offline it fails with 2, and on a first
+     * The consent update. Offline it fails with 2, and on a first
      * launch without a stored answer no ad loads until it gets through: it
      * tries again after the waits of the Rust rule and, after the last one,
      * when the network comes back. `failed` counts the tries that already
@@ -242,7 +242,7 @@ public final class Consent {
     }
 
     /**
-     * Follows Android's default network (#793): when a connection is
+     * Follows Android's default network: when a connection is
      * validated again, a failed update or form tries again. The callback is
      * one for the whole process; the network at launch is read again for
      * every activity, so a new one never inherits an old "offline".
@@ -308,18 +308,18 @@ public final class Consent {
     /**
      * Google's consent message, where the rules want it. The form loads
      * while the game plays (its web view is off screen) and shows only once
-     * the game holds still (#727).
+     * the game holds still.
      *
      * UMP gives the form's web view about 10 s, with no setting for it: a
-     * slow phone or network times out just before the form is ready (#724).
+     * slow phone or network times out just before the form is ready.
      * `failed` counts the tries that already failed; the Rust rule says
      * whether to try again and after how long. `asked`: the privacy options
      * form failed, so the message shows even after an answer, to change it.
      *
-     * The form never opens on its own while the game is not calm (#801):
+     * The form never opens on its own while the game is not calm:
      * the game says whether it may open now (nativeFormNow) before the
      * load, after it, and once more with the game still, right before the
-     * show (#804); one that may not waits for the calm (`calm`). `tapped`:
+     * show; one that may not waits for the calm (`calm`). `tapped`:
      * the player asked with the privacy button, which opens it anywhere.
      */
     private static void showConsentForm(Activity began, int failed, boolean asked, boolean tapped) {
@@ -351,7 +351,7 @@ public final class Consent {
                 activity,
                 form -> {
                     if (activity.isFinishing() || activity.isDestroyed()) {
-                        // Loaded for an activity that went away (#730): the
+                        // Loaded for an activity that went away: the
                         // game's new one loads its own, unless `gone`
                         // already moved the form there.
                         if (formFor.get() == activity) {
@@ -369,7 +369,7 @@ public final class Consent {
                     whileStill(activity, "form", () -> {
                         // With the game still its screen no longer moves: a
                         // change in the frame of the check above shows up
-                        // here (#804).
+                        // here.
                         if (!nativeFormNow(tapped)) {
                             formLoading = false;
                             letGo(activity, "form");
@@ -378,7 +378,7 @@ public final class Consent {
                         }
                         showForm(activity, form, failed, asked, tapped);
                     }, () -> {
-                        // Not already open again by `gone` (#730).
+                        // Not already open again by `gone`.
                         if (formFor.get() == activity) {
                             formLoading = false;
                             reopen(activity);
@@ -397,7 +397,7 @@ public final class Consent {
     }
 
     /**
-     * The game turned calm (#801, #804): a consent form that waited opens
+     * The game turned calm: a consent form that waited opens
      * now, with its tries counted from zero.
      */
     public static void calm(Activity activity) {
@@ -429,7 +429,7 @@ public final class Consent {
             FormError error) {
         if (formFor.get() != activity) {
             // The form of an activity that went away, already open again in
-            // the new one (#730).
+            // the new one.
             answer(activity, step, error);
             return;
         }
@@ -501,7 +501,7 @@ public final class Consent {
 
     /**
      * `owner`'s form closed (or never showed): the game goes on. A form of
-     * another activity than the one holding the game changes nothing (#730).
+     * another activity than the one holding the game changes nothing.
      */
     private static void letGo(Activity owner, String what) {
         if (!holding) {
@@ -519,7 +519,7 @@ public final class Consent {
 
     /**
      * An activity is going away: its form went with it. Only the activity
-     * holding the game lets it go (#730): a new one in the same process may
+     * holding the game lets it go: a new one in the same process may
      * already hold it for its own form.
      */
     private static void gone(Activity activity) {
@@ -540,7 +540,7 @@ public final class Consent {
 
     /**
      * A consent form that went away with its activity, still unanswered,
-     * opens again in the game's new activity, if one came (#730). True when
+     * opens again in the game's new activity, if one came. True when
      * it does.
      */
     private static boolean reopen(Activity gone) {
@@ -649,7 +649,7 @@ public final class Consent {
 
     /**
      * The player's privacy button. Before any answer (the message timed
-     * out, #724) it loads and shows the consent message itself, with the
+     * out) it loads and shows the consent message itself, with the
      * same tries. After an answer, Google's privacy options form; when UMP's
      * own load of that form timed out at launch ("Failed to load and cache
      * a form"), it stays "being loading" for the whole session, so the
@@ -672,7 +672,7 @@ public final class Consent {
                 return;
             }
             // The form loads and shows in one call: the game holds still
-            // from the tap (#727).
+            // from the tap.
             whileStill(activity, "privacy options",
                     () -> UserMessagingPlatform.showPrivacyOptionsForm(activity, error -> {
                         letGo(activity, "privacy options");

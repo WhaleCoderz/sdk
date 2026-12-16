@@ -1,9 +1,10 @@
 //! Nothing of a game inside: a library says "the game" and never names
 //! one. These are the rules that need no game's name: no Java package but
 //! the SDK's own, no environment variable read by a library (the game reads
-//! it and passes the value), and READMEs that cite no issue number and no
-//! path of a game's repository. A game that wants its own name kept out
-//! checks that in its own repository, so this one publishes nothing of it.
+//! it and passes the value), no issue number in any file (its reader cannot
+//! see the tracker it points to) and READMEs that name no path of a game's
+//! repository. A game that wants its own name kept out checks that in its
+//! own repository, so this one publishes nothing of it.
 
 use std::collections::BTreeSet;
 
@@ -18,6 +19,8 @@ const PACKAGE_ROOTS: [&str; 3] = [
 ];
 
 /// Paths into a game's repository: its agent notes and its app module.
+/// Only a README is checked for them: code spells `android/app/` in every
+/// JNI signature that takes an `Activity`.
 const GAME_PATHS: [&str; 2] = [".claude/", "android/app/"];
 
 /// The packages a file names, by their last part (`ads` for
@@ -116,16 +119,25 @@ fn issue_numbers(text: &str) -> Vec<&str> {
         .collect()
 }
 
-/// A README is read here, without a game's tracker or repository.
+/// The SDK is read without the tracker an issue number points to: a
+/// README, a comment or a string says what the issue held.
+fn issue_problems(files: &Files) -> Vec<String> {
+    let mut out = Vec::new();
+    for (path, text) in files {
+        for number in issue_numbers(text) {
+            out.push(format!(
+                "{path}: #{number}: the SDK cites no issue; say what it holds"
+            ));
+        }
+    }
+    out
+}
+
+/// A README is read here, without a game's repository.
 fn readme_problems(files: &Files) -> Vec<String> {
     let mut out = Vec::new();
     let is_readme = |path: &str| path == "README.md" || path.ends_with("/README.md");
     for (path, text) in files.iter().filter(|(path, _)| is_readme(path)) {
-        for number in issue_numbers(text) {
-            out.push(format!(
-                "{path}: #{number}: a README cites no issue; say what it holds"
-            ));
-        }
         for game in GAME_PATHS.iter().filter(|game| text.contains(**game)) {
             out.push(format!(
                 "{path}: names {game}, a path of a game's repository"
@@ -223,13 +235,73 @@ fn a_library_reads_no_environment_variable() {
 }
 
 #[test]
-fn a_readme_cites_no_issue_and_no_game_path() {
-    let at = |path: &str, text: &str| readme_problems(&planted(&[(path, text)])).len();
+fn no_file_cites_an_issue() {
+    let at = |path: &str, text: &str| issue_problems(&planted(&[(path, text)])).len();
     assert_eq!(
         at("whale-x/README.md", "The ad waits for the answer (#42)."),
         1
     );
     assert_eq!(at("README.md", "#12 and #13"), 2);
+    // A comment in code, in each language of a library.
+    assert_eq!(at("whale-x/src/a.rs", "// The ad waits (#42)."), 1);
+    assert_eq!(at("whale-x/src/a.rs", "/// Where it is (#42): up."), 1);
+    assert_eq!(
+        at(
+            "whale-x/android/src/main/java/A.java",
+            "    /** The form waits for the calm (#801, #804). */"
+        ),
+        2
+    );
+    assert_eq!(
+        at(
+            "whale-x/android/src/main/AndroidManifest.xml",
+            "<!-- Validates a connection again (#793). -->"
+        ),
+        1
+    );
+    assert_eq!(at("gradle/libs.versions.toml", "# The store (#932)."), 1);
+    // Another repository's issue, by reference or by link.
+    assert_eq!(at("whale-x/README.md", "Fixed in someone/game#42."), 1);
+    assert_eq!(
+        at(
+            "whale-x/src/a.rs",
+            "// See https://github.com/someone/game/issues/42."
+        ),
+        1
+    );
+    // A heading, an anchor, colours, an entity, attributes, raw strings,
+    // a debug format and a doc link are not issues.
+    assert_eq!(
+        at(
+            "whale-x/README.md",
+            "# whale-x\n## 2. Setup\n[x](#setup) `#fff` `#000` a&#38;b"
+        ),
+        0
+    );
+    assert_eq!(
+        at(
+            "whale-x/src/a.rs",
+            "#![cfg(test)]\n#[derive(Debug)]\nlet s = r#\"x\"#;\nprintln!(\"{x:#?}\");"
+        ),
+        0
+    );
+    assert_eq!(
+        at(
+            "whale-x/android/src/main/java/A.java",
+            "/** Like {@link Ads#show}. */"
+        ),
+        0
+    );
+    assert_eq!(
+        issue_numbers("(#42), x#2, #3. #000 #1e90ff {:#04x} /pull/7"),
+        vec!["42", "2", "3", "7"]
+    );
+    assert_clean(issue_problems(&repository()));
+}
+
+#[test]
+fn a_readme_names_no_game_path() {
+    let at = |path: &str, text: &str| readme_problems(&planted(&[(path, text)])).len();
     assert_eq!(
         at(
             "whale-x/README.md",
@@ -241,27 +313,13 @@ fn a_readme_cites_no_issue_and_no_game_path() {
         at("whale-x/README.md", "Add it to `android/app/build.gradle`."),
         1
     );
-    // A heading, an anchor, colours, an entity and a non-README are not issues.
+    // Code spells the package of `Activity` in its JNI signatures.
     assert_eq!(
         at(
-            "whale-x/README.md",
-            "# whale-x\n## 2. Setup\n[x](#setup) `#fff` `#000` a&#38;b"
+            "whale-x/src/a.rs",
+            "jni_sig!(\"(Landroid/app/Activity;)V\")"
         ),
         0
-    );
-    assert_eq!(at("whale-x/src/a.rs", "// The ad waits (#42)."), 0);
-    // Another repository's issue, by reference or by link.
-    assert_eq!(at("whale-x/README.md", "Fixed in someone/game#42."), 1);
-    assert_eq!(
-        at(
-            "whale-x/README.md",
-            "See https://github.com/someone/game/issues/42."
-        ),
-        1
-    );
-    assert_eq!(
-        issue_numbers("(#42), x#2, #3. #000 #1e90ff {:#04x} /pull/7"),
-        vec!["42", "2", "3", "7"]
     );
     assert_clean(readme_problems(&repository()));
 }
