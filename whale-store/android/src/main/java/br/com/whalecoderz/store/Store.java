@@ -184,7 +184,7 @@ public final class Store {
 
     /**
      * Asks the list again each time the game's activity comes back in front
-     * (#482: a new one after a recreation has the same class), the products
+     * (a new one after a recreation has the same class), the products
      * while there are none, and the logIn while RevenueCat is not the player
      * the game asked for. Main thread only.
      */

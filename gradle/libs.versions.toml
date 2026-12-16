@@ -22,7 +22,7 @@ appSet = "16.0.1"
 # Firebase's BOM (whale-telemetry, whale-remote-config): the version of the whole build, the app's
 # own BOM (android/gradle/libs.versions.toml) is kept at the same one.
 firebaseBom = "35.1.0"
-# RevenueCat over Google Play Billing (whale-store, #932).
+# RevenueCat over Google Play Billing (whale-store).
 revenuecat = "11.7.0"
 
 [libraries]

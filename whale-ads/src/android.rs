@@ -71,7 +71,7 @@ impl Java for Jni {
 /// Call it once consent lets ads be requested, on each new activity of the
 /// game: the SDK starts once per process, and the activity's lifecycle and
 /// the network are followed from the first call on. The service goes back
-/// to `Starting` until Java tells this launch's (#806).
+/// to `Starting` until Java tells this launch's.
 pub fn start(app_id: &str, places: &'static [Place], buffer: u8) -> AdMob {
     info!("ADS start: {} places, buffer {buffer}", places.len());
     BRIDGE.open(places.len());
@@ -123,7 +123,7 @@ pub extern "system" fn Java_br_com_whalecoderz_ads_Ads_nativeReady(
     }
 }
 
-/// `place`'s load failed with `LoadAdError.ErrorCode`'s `code` (#710).
+/// `place`'s load failed with `LoadAdError.ErrorCode`'s `code`.
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_br_com_whalecoderz_ads_Ads_nativeFailed(
     _: *mut JNIEnv,
@@ -163,14 +163,14 @@ pub extern "system" fn Java_br_com_whalecoderz_ads_Ads_nativeFront(
     BRIDGE.front(front);
 }
 
-/// Android validated a connection again (#793): every failing place starts
+/// Android validated a connection again: every failing place starts
 /// over at the next `retry`, gap or not.
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_br_com_whalecoderz_ads_Ads_nativeOnline(_: *mut JNIEnv, _: jclass) {
     BRIDGE.back_online();
 }
 
-/// Where the service is at launch (#795): up, or offline.
+/// Where the service is at launch: up, or offline.
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_br_com_whalecoderz_ads_Ads_nativeService(
     _: *mut JNIEnv,

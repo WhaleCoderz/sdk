@@ -6,17 +6,17 @@
 //! Android). The [`Watch`] turns the SDK's silence into a result, so every
 //! ad shown ends in `poll`.
 //!
-//! A failed load (#710) is reported once per place until an ad loads there
+//! A failed load is reported once per place until an ad loads there
 //! again. The SDK retries on its own, ever slower; a place that failed asks
 //! for a fresh load when a screen offers it or the game comes back in
-//! front, at most every `RETRY_GAP`. When the network comes back (#793:
-//! Android validated a connection again), every failing place asks at
+//! front, at most every `RETRY_GAP`. When the network comes back (Android
+//! validated a connection again), every failing place asks at
 //! once, gap or not: the retry on resume fires before Wi-Fi is up, and the
 //! gap then held the ads back ~20 s.
 //!
-//! Java also says where the service is at launch (#795): up once the SDK
+//! Java also says where the service is at launch: up once the SDK
 //! started, or offline when the launch found no network. Each launch counts
-//! on its own (#806): a new game in the process starts from `Starting`.
+//! on its own: a new game in the process starts from `Starting`.
 
 use std::collections::VecDeque;
 use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
@@ -84,7 +84,7 @@ pub(crate) fn java_lines(places: &[Place], field: fn(&Place) -> &'static str) ->
 #[derive(Debug, Default, Clone, Copy)]
 struct Slot {
     ready: bool,
-    /// The last load failed and none loaded since (#710).
+    /// The last load failed and none loaded since.
     failing: bool,
     /// The code of the failure that started the streak, until the game
     /// reads it.
@@ -98,9 +98,9 @@ pub(crate) struct Bridge {
     slots: Mutex<Vec<Slot>>,
     /// The game's activity came back in front since the last `retry`.
     resumed: AtomicBool,
-    /// The network came back since the last `retry` (#793).
+    /// The network came back since the last `retry`.
     online: AtomicBool,
-    /// Where the service is (`service_code`, #795).
+    /// Where the service is (`service_code`).
     service: AtomicU8,
     sighting: Mutex<Sighting>,
     paid: Mutex<VecDeque<AdPaid>>,
@@ -129,7 +129,7 @@ impl Bridge {
         }
     }
 
-    /// A game starts in the process with `places` places (#806): the
+    /// A game starts in the process with `places` places: the
     /// service of the one before (an activity that closed) says nothing
     /// about this launch, and Java tells this one's right after. What the
     /// places loaded stays: the SDK's preloads live with the process.
@@ -200,7 +200,7 @@ impl Bridge {
         self.online.swap(false, Ordering::Relaxed)
     }
 
-    /// Android validated a connection again (#793).
+    /// Android validated a connection again.
     pub(crate) fn back_online(&self) {
         self.online.store(true, Ordering::Relaxed);
     }
@@ -243,7 +243,7 @@ impl Bridge {
         *locked(&self.sighting)
     }
 
-    /// Java's news of the service (#795); an unknown code changes nothing.
+    /// Java's news of the service; an unknown code changes nothing.
     pub(crate) fn set_service(&self, code: i32) {
         if let Some(service) = service_from_java(code) {
             self.service.store(service_code(service), Ordering::Relaxed);
@@ -313,7 +313,7 @@ impl AdMob {
     /// `retry` at `now`: each failing place a screen wants, or every one
     /// when the game came back in front, starts over unless it did less
     /// than `RETRY_GAP` ago. When the network came back, every failing
-    /// place starts over at once, gap or not (#793).
+    /// place starts over at once, gap or not.
     fn retry_at(&mut self, wanted: &[usize], now: Instant) {
         let online = self.bridge.take_online();
         let resumed = self.bridge.take_resumed();
@@ -467,7 +467,7 @@ mod tests {
 
     #[test]
     fn a_reopened_game_waits_for_its_own_service() {
-        // #806: the first activity opened offline; the process lives on,
+        // The first activity opened offline; the process lives on,
         // and the game that opens next must not inherit that "offline".
         let (ads, bridge, _) = admob();
         bridge.set_service(2);
@@ -636,7 +636,7 @@ mod tests {
 
     #[test]
     fn the_network_coming_back_retries_every_failing_place_gap_or_not() {
-        // #793 on the LG: airplane mode at launch, every place failed
+        // Seen on a phone: airplane mode at launch, every place failed
         // with 2; the retry on resume ran before Wi-Fi was up and failed
         // again, and the gap held the next one back.
         let (mut ads, bridge, calls) = admob();
@@ -681,9 +681,9 @@ mod tests {
 
     #[test]
     fn an_ad_the_sdk_never_closes_frees_the_place_after_the_wait() {
-        // #710, hypothesis 3: the game's "an ad plays" stays set only while
-        // the provider's `poll` is `None`. Shown, the game paused and back
-        // in front with no close: the ad ends `CLOSE_WAIT` later, and the
+        // The game's "an ad plays" stays set only while the provider's
+        // `poll` is `None`. Shown, the game paused and back in front with
+        // no close: the ad ends `CLOSE_WAIT` later, and the
         // next ad that loads is offered again.
         let (mut ads, bridge, _) = admob();
         bridge.loaded(STORE, true);

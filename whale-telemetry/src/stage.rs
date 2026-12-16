@@ -1,4 +1,4 @@
-//! How far a process's start got (#987): the game names each stage it
+//! How far a process's start got: the game names each stage it
 //! reaches, the system keeps the newest with the process's exit, and the
 //! next start writes it in the `PreviousExit` (`ExitReasons.java`). Not
 //! Firebase's: an APK without it keeps its stages too.

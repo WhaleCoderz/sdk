@@ -14,7 +14,7 @@ use crate::{LogTelemetry, Measure, Telemetry, Value, bundle};
 
 /// The library's Java class, by its binary name.
 const CLASS: &str = "br.com.whalecoderz.telemetry.Telemetry";
-/// The exit records' class (#628, #987).
+/// The exit records' class.
 const EXITS: &str = "br.com.whalecoderz.telemetry.ExitReasons";
 
 /// Firebase Analytics and Crashlytics, each call in the log as well.
@@ -148,7 +148,7 @@ impl Telemetry for Firebase {
     }
 }
 
-/// `ExitReasons.reach` (#987): the system keeps `stage` with this process's
+/// `ExitReasons.reach`: the system keeps `stage` with this process's
 /// exit, and Java writes the `EXIT stage` line.
 pub(crate) fn reach(stage: &str) {
     whale_android::with_class("EXIT stage", EXITS, |env, class, activity| {

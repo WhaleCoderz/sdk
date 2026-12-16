@@ -145,7 +145,7 @@ public final class Telemetry {
         }
     }
 
-    /** A step of the activity's life: in the log and in the next report (#628). */
+    /** A step of the activity's life: in the log and in the next report. */
     public static void lifecycle(Activity activity, String step) {
         String text = "ACTIVITY " + step + " instance=" + System.identityHashCode(activity)
                 + " task=" + activity.getTaskId();
@@ -153,7 +153,7 @@ public final class Telemetry {
         crashLog(activity, text);
     }
 
-    /** The game closing with the process alive, which no crash report tells (#628). */
+    /** The game closing with the process alive, which no crash report tells. */
     public static void gameClosed(Activity activity) {
         lifecycle(activity, "finish");
         nonFatal(activity, new GameClosed());
@@ -208,11 +208,11 @@ public final class Telemetry {
     }
 
     /**
-     * Consent Mode and collection from one UMP answer (spec of services 6.1,
-     * #834, #897): `measure` is analytics_storage, and the three ad signals
-     * as whale-consent mapped them from the TCF purposes (where UMP asks
-     * nothing, outside the EEA, everything is granted). The game calls this only with
-     * an answer: with none (the first launch offline, or UMP failing, #611)
+     * Consent Mode and collection from one UMP answer: `measure` is
+     * analytics_storage, and the three ad signals as whale-consent mapped
+     * them from the TCF purposes (where UMP asks nothing, outside the EEA,
+     * everything is granted). The game calls this only with
+     * an answer: with none (the first launch offline, or UMP failing)
      * the last one stands, since setConsent and the collection switch
      * persist, and before any the manifest keeps Analytics off.
      */

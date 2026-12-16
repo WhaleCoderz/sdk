@@ -1,5 +1,4 @@
-//! When the consent form, or the consent update, gets another try (#724,
-//! #793).
+//! When the consent form, or the consent update, gets another try.
 //!
 //! UMP gives the form's web view about 10 s and has no setting for it (the
 //! `ConsentRequestParameters` only take debug settings, a sync id and the

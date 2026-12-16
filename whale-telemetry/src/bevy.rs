@@ -1,4 +1,4 @@
-//! A GPU error reaches the crash report (#628). Bevy's default answer to
+//! A GPU error reaches the crash report. Bevy's default answer to
 //! any wgpu error is `AppExit::error()`: `android_main` returns, the
 //! activity closes and the process stays, so the player sees the game open
 //! and close and nothing tells Crashlytics. Closing the same way, with a

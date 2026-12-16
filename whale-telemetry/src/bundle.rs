@@ -1,4 +1,4 @@
-//! An event's parameters as one text (#418): they cross into Java as a
+//! An event's parameters as one text: they cross into Java as a
 //! single string, which `Telemetry.java` turns into a `Bundle` with the
 //! numbers kept as numbers.
 
