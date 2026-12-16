@@ -12,12 +12,12 @@ pub struct Manifest<'p> {
 }
 
 /// One entry of a dependency table.
-struct Dependency<'t> {
+pub(crate) struct Dependency<'t> {
     /// The table it sits in, such as `dependencies` or
     /// `target.cfg(target_os = "android").dependencies`.
-    table: String,
-    key: &'t str,
-    spec: &'t Value,
+    pub table: String,
+    pub key: &'t str,
+    pub spec: &'t Value,
 }
 
 const DEPENDENCY_TABLES: [&str; 3] = ["dependencies", "dev-dependencies", "build-dependencies"];
@@ -29,8 +29,12 @@ impl<'p> Manifest<'p> {
             .map_err(|err| format!("{path}: not a valid manifest: {err}"))
     }
 
-    fn get(&self, table: &str, key: &str) -> Option<&Value> {
-        self.table.get(table)?.as_table()?.get(key)
+    pub fn section(&self, name: &str) -> Option<&Table> {
+        self.table.get(name)?.as_table()
+    }
+
+    pub fn get(&self, table: &str, key: &str) -> Option<&Value> {
+        self.section(table)?.get(key)
     }
 
     pub fn package_name(&self) -> Option<&str> {
@@ -38,7 +42,7 @@ impl<'p> Manifest<'p> {
     }
 
     /// Every dependency, the target-specific ones included.
-    fn dependencies(&self) -> Vec<Dependency<'_>> {
+    pub fn dependencies(&self) -> Vec<Dependency<'_>> {
         fn take<'t>(prefix: &str, owner: &'t Table, out: &mut Vec<Dependency<'t>>) {
             for name in DEPENDENCY_TABLES {
                 let Some(entries) = owner.get(name).and_then(Value::as_table) else {
@@ -69,36 +73,36 @@ impl<'p> Manifest<'p> {
 }
 
 impl<'t> Dependency<'t> {
-    fn field(&self, name: &str) -> Option<&'t Value> {
+    pub fn field(&self, name: &str) -> Option<&'t Value> {
         self.spec.as_table()?.get(name)
     }
 
     /// The crate it names: its `package` when renamed, else its key.
-    fn name(&self) -> &'t str {
+    pub fn name(&self) -> &'t str {
         self.field("package")
             .and_then(Value::as_str)
             .unwrap_or(self.key)
     }
 
-    fn version(&self) -> Option<&'t str> {
+    pub fn version(&self) -> Option<&'t str> {
         match self.spec {
             Value::String(version) => Some(version),
             _ => self.field("version")?.as_str(),
         }
     }
 
-    fn path(&self) -> Option<&'t str> {
+    pub fn path(&self) -> Option<&'t str> {
         self.field("path")?.as_str()
     }
 
-    fn at(&self, manifest: &Manifest) -> String {
+    pub fn at(&self, manifest: &Manifest) -> String {
         format!("{}: [{}] {}", manifest.path, self.table, self.key)
     }
 }
 
 /// Every manifest of the files, parsed; one that does not parse is a
 /// problem of its own.
-fn manifests(files: &Files) -> (Vec<Manifest<'_>>, Vec<String>) {
+pub fn manifests(files: &Files) -> (Vec<Manifest<'_>>, Vec<String>) {
     let (mut parsed, mut problems) = (Vec::new(), Vec::new());
     for (path, text) in files {
         if path == "Cargo.toml" || path.ends_with("/Cargo.toml") {
@@ -132,7 +136,8 @@ fn resolve(dir: &str, relative: &str) -> Option<String> {
 
 /// A path dependency never leaves the SDK: nothing of a game comes in.
 /// In a library, the only path dependency and the only `whale-*` one is
-/// `whale-android`; an example may use several libraries.
+/// `whale-android`, and none comes from git; an example may use several
+/// libraries.
 fn dependency_problems(files: &Files) -> Vec<String> {
     let (manifests, mut out) = manifests(files);
     for manifest in &manifests {
@@ -148,6 +153,12 @@ fn dependency_problems(files: &Files) -> Vec<String> {
             if !in_library {
                 continue;
             }
+            if let Some(git) = dependency.field("git").and_then(Value::as_str) {
+                out.push(format!(
+                    "{}: comes from {git}; a library takes crates.io or the SDK",
+                    dependency.at(manifest)
+                ));
+            }
             let name = dependency.name().replace('_', "-");
             let sibling = name.starts_with("whale-") && name != "whale-android";
             let elsewhere = matches!(&target, Some((_, Some(to))) if to != "whale-android");
@@ -155,45 +166,6 @@ fn dependency_problems(files: &Files) -> Vec<String> {
                 out.push(format!(
                     "{}: a library depends only on whale-android, never on another library",
                     dependency.at(manifest)
-                ));
-            }
-        }
-    }
-    out
-}
-
-/// The SDK builds on one Bevy, with an explicit version; a library takes
-/// it with `default-features = false`, so the game picks the features.
-fn bevy_problems(files: &Files) -> Vec<String> {
-    let (manifests, mut out) = manifests(files);
-    let mut versions = std::collections::BTreeMap::<&str, Vec<String>>::new();
-    for manifest in &manifests {
-        for dependency in manifest.dependencies() {
-            if dependency.name() != "bevy" {
-                continue;
-            }
-            match dependency.version() {
-                Some(version) => versions
-                    .entry(version)
-                    .or_default()
-                    .push(dependency.at(manifest)),
-                None => out.push(format!("{}: bevy needs a version", dependency.at(manifest))),
-            }
-            let defaults_off = dependency.field("default-features") == Some(&Value::Boolean(false));
-            if library_of(manifest.path).is_some() && !defaults_off {
-                out.push(format!(
-                    "{}: a library takes bevy with default-features = false",
-                    dependency.at(manifest)
-                ));
-            }
-        }
-    }
-    if versions.len() > 1 {
-        for (version, places) in &versions {
-            for place in places {
-                out.push(format!(
-                    "{place}: bevy \"{version}\", while the SDK uses {:?}: one Bevy for all",
-                    versions.keys().collect::<Vec<_>>()
                 ));
             }
         }
@@ -248,6 +220,7 @@ fn inheritance_problems(files: &Files) -> Vec<String> {
 
 /// What a library's manifest says about it.
 const LICENSE: &str = "MIT OR Apache-2.0";
+const REPOSITORY: &str = "https://github.com/WhaleCoderz/sdk";
 
 fn metadata_problems(files: &Files) -> Vec<String> {
     let (manifests, mut out) = manifests(files);
@@ -265,10 +238,11 @@ fn metadata_problems(files: &Files) -> Vec<String> {
                 .filter(|v| !v.trim().is_empty())
         };
         let mut lacks = |what: String| out.push(format!("{}: {what}", manifest.path));
-        for key in ["description", "repository"] {
-            if text(key).is_none() {
-                lacks(format!("no {key}"));
-            }
+        if text("description").is_none() {
+            lacks("no description".to_string());
+        }
+        if text("repository") != Some(REPOSITORY) {
+            lacks(format!("repository = \"{REPOSITORY}\", the SDK's"));
         }
         if text("license") != Some(LICENSE) {
             lacks(format!("license = \"{LICENSE}\", the SDK's"));
@@ -357,6 +331,14 @@ fn a_library_depends_on_no_game_and_only_on_whale_android() {
         ),
         1
     );
+    // A crate from git, a game's or any.
+    assert_eq!(
+        at(
+            lib,
+            "[dependencies]\nhelper = { git = \"https://example.com/game\" }\n"
+        ),
+        1
+    );
     // whale-android, on Android only, and an example with several libraries.
     assert_eq!(
         at(
@@ -373,38 +355,6 @@ fn a_library_depends_on_no_game_and_only_on_whale_android() {
         0
     );
     assert_clean(dependency_problems(&repository()));
-}
-
-#[test]
-fn the_sdk_builds_on_one_bevy_without_its_default_features() {
-    let lib = |bevy: &str| {
-        (
-            "whale-x/Cargo.toml".to_string(),
-            format!("[package]\nname = \"whale-x\"\n[dependencies]\nbevy = {bevy}\n"),
-        )
-    };
-    let example = |bevy: &str| {
-        (
-            "examples/demo/Cargo.toml".to_string(),
-            format!("[package]\nname = \"demo\"\n[dependencies]\nbevy = {bevy}\n"),
-        )
-    };
-    let good = "{ version = \"0.19.1\", default-features = false, optional = true }";
-    assert_clean(bevy_problems(&[lib(good), example("\"0.19.1\"")]));
-    // The library's default features on.
-    assert_eq!(bevy_problems(&[lib("{ version = \"0.19.1\" }")]).len(), 1);
-    assert_eq!(bevy_problems(&[lib("\"0.19.1\"")]).len(), 1);
-    // Two Bevys: each place is named.
-    assert_eq!(bevy_problems(&[lib(good), example("\"0.18\"")]).len(), 2);
-    // No version.
-    assert_eq!(
-        bevy_problems(&[lib(
-            "{ git = \"https://example.com/bevy\", default-features = false }"
-        )])
-        .len(),
-        1
-    );
-    assert_clean(bevy_problems(&repository()));
 }
 
 #[test]
@@ -453,7 +403,7 @@ fn every_crate_writes_its_own_versions() {
 
 #[test]
 fn every_library_manifest_has_its_metadata() {
-    let full = "[package]\nname = \"whale-x\"\npublish = false\ndescription = \"X\"\nlicense = \"MIT OR Apache-2.0\"\nrepository = \"https://example.com/sdk\"\nreadme = \"README.md\"\n[lib]\nname = \"whale_x\"\n";
+    let full = "[package]\nname = \"whale-x\"\npublish = false\ndescription = \"X\"\nlicense = \"MIT OR Apache-2.0\"\nrepository = \"https://github.com/WhaleCoderz/sdk\"\nreadme = \"README.md\"\n[lib]\nname = \"whale_x\"\n";
     let at = |text: &str| metadata_problems(&planted(&[("whale-x/Cargo.toml", text)])).len();
     assert_eq!(at(full), 0);
     assert_eq!(at(&full.replace("description = \"X\"\n", "")), 1);
@@ -462,7 +412,7 @@ fn every_library_manifest_has_its_metadata() {
         1
     );
     assert_eq!(
-        at(&full.replace("repository = \"https://example.com/sdk\"\n", "")),
+        at(&full.replace("repository = \"https://github.com/WhaleCoderz/sdk\"\n", "")),
         1
     );
     assert_eq!(at(&full.replace("MIT OR Apache-2.0", "MIT")), 1);
@@ -470,6 +420,11 @@ fn every_library_manifest_has_its_metadata() {
     assert_eq!(at(&full.replace("publish = false\n", "")), 1);
     assert_eq!(at(&full.replace("publish = false", "publish = true")), 1);
     assert_eq!(at(&full.replace("name = \"whale_x\"", "name = \"x\"")), 1);
+    assert_eq!(
+        at(&full.replace("WhaleCoderz/sdk", "someone/game")),
+        1,
+        "another repository"
+    );
     // Without a [lib] section the name comes from the crate.
     assert_eq!(at(&full.replace("[lib]\nname = \"whale_x\"\n", "")), 0);
     // An example or the root is not a library.

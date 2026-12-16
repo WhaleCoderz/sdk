@@ -8,8 +8,9 @@ use crate::packages::{is_java, package_line};
 use crate::{Files, assert_clean, is_comment, libraries, library_of, planted, repository};
 
 /// The `fn Java_*` names of `text`, split into `(exported, not exported)`:
-/// exported means `#[unsafe(no_mangle)]` on the same line or on an
-/// attribute line right before. Comments never count.
+/// exported means `extern "system"` on the `fn` line and
+/// `#[unsafe(no_mangle)]` on the same line or on an attribute line right
+/// before. Comments never count.
 fn rust_symbols(text: &str) -> (Vec<&str>, Vec<&str>) {
     let (mut exported, mut hidden) = (Vec::new(), Vec::new());
     let mut mangled = false;
@@ -21,7 +22,8 @@ fn rust_symbols(text: &str) -> (Vec<&str>, Vec<&str>) {
                 continue;
             };
             if rest[..end].starts_with("Java_") {
-                if marked { &mut exported } else { &mut hidden }.push(&rest[..end]);
+                let callable = marked && line.contains("extern \"system\"");
+                if callable { &mut exported } else { &mut hidden }.push(&rest[..end]);
             }
         }
         mangled = trimmed.starts_with("#[") && (marked || trimmed.contains("no_mangle"));
@@ -69,7 +71,7 @@ fn native_problems(files: &Files) -> Vec<String> {
             .collect();
         for symbol in found.iter().flat_map(|(_, hidden)| hidden) {
             out.push(format!(
-                "{folder}: `fn {symbol}` without #[unsafe(no_mangle)]: not exported"
+                "{folder}: `fn {symbol}` without #[unsafe(no_mangle)] extern \"system\": not exported"
             ));
         }
         for (symbol, path) in &natives {
@@ -116,6 +118,10 @@ fn every_native_method_has_its_rust_symbol() {
     let problems = native_problems(&planted(&[(java, source), (rust, hidden)]));
     assert_eq!(problems.len(), 2, "{problems:#?}");
     assert!(problems.iter().any(|p| p.contains("not exported")));
+    // The Rust ABI behind a JNI name is not callable from Java.
+    let rust_abi = "#[unsafe(no_mangle)]\npub fn Java_br_com_whalecoderz_x_X_nativeX() {}";
+    let problems = native_problems(&planted(&[(java, source), (rust, rust_abi)]));
+    assert_eq!(problems.len(), 2, "{problems:#?}");
     // An attribute line between no_mangle and the fn is allowed.
     let spaced = "#[unsafe(no_mangle)]\n#[allow(non_snake_case)]\npub extern \"system\" fn Java_br_com_whalecoderz_x_X_nativeX() {}";
     assert_clean(native_problems(&planted(&[(java, source), (rust, spaced)])));

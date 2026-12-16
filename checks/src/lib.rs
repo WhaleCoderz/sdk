@@ -12,6 +12,7 @@
 
 #![cfg(test)]
 
+mod bevy;
 mod jni;
 mod keys;
 mod layout;
@@ -53,17 +54,21 @@ fn libraries(files: &Files) -> std::collections::BTreeSet<&str> {
         .collect()
 }
 
-/// Folders never walked: git's, build output (the root's `target`, `build`
-/// and `.gradle`, a crate's `target`, a module's `android/build` and
-/// `android/.gradle`) and these checks.
+/// Folders never walked: build output anywhere (`target`, `.gradle`), the
+/// root's `build` and a module's `android/build`, the root's hidden
+/// folders (git's, an editor's, an agent's worktrees) but the CI's and
+/// Cargo's, and these checks.
 fn is_skipped(rel: &str) -> bool {
     let parts: Vec<&str> = rel.split('/').collect();
-    matches!(
-        parts.as_slice(),
-        [".git" | "target" | "build" | ".gradle" | "checks"]
-            | [_, "target"]
-            | [_, "android", "build" | ".gradle"]
-    )
+    let hidden = |name: &str| name.starts_with('.') && ![".github", ".cargo"].contains(&name);
+    parts
+        .iter()
+        .any(|part| matches!(*part, "target" | ".gradle"))
+        || matches!(
+            parts.as_slice(),
+            ["build" | "checks"] | [_, "android", "build"]
+        )
+        || matches!(parts.as_slice(), [name] if hidden(name))
 }
 
 /// The root of the repository: the folder above this crate.
@@ -88,7 +93,14 @@ fn repository() -> Vec<(String, String)> {
                 .map(|part| part.to_string_lossy().into_owned())
                 .collect();
             let rel = rel.join("/");
-            if path.is_dir() {
+            // A link is not followed: it could loop or leave the repository.
+            let Ok(kind) = entry.file_type() else {
+                continue;
+            };
+            if kind.is_symlink() {
+                continue;
+            }
+            if kind.is_dir() {
                 if !is_skipped(&rel) {
                     walk(&path, root, out);
                 }
@@ -120,12 +132,14 @@ fn assert_clean(problems: Vec<String>) {
     assert!(problems.is_empty(), "{problems:#?}");
 }
 
-/// Is this line only a comment (`//`, `///`, `//!`, `/*`, `*`)?
+/// Is this line only a comment (`//`, `///`, `//!`, `/*`, or `*` and a
+/// space inside a block comment)? `*slot = x` is code.
 fn is_comment(line: &str) -> bool {
     let line = line.trim_start();
-    ["//", "/*", "*"]
-        .iter()
-        .any(|start| line.starts_with(start))
+    let starred = line
+        .strip_prefix('*')
+        .is_some_and(|rest| rest.is_empty() || rest.starts_with([' ', '/']));
+    starred || line.starts_with("//") || line.starts_with("/*")
 }
 
 #[test]
@@ -142,6 +156,26 @@ fn only_build_output_and_these_checks_are_skipped() {
     assert!(!is_skipped("whale-x/build"));
     assert!(!is_skipped("whale-x/src/build"));
     assert!(!is_skipped("whale-x/checks"));
+    // Build output deeper down, and the root's hidden folders.
+    assert!(is_skipped("examples/demo/target"));
+    assert!(is_skipped(".claude/worktrees/x/target"));
+    assert!(is_skipped(".claude"));
+    assert!(is_skipped(".idea"));
+    assert!(!is_skipped(".github"));
+    assert!(!is_skipped(".cargo"));
+    assert!(!is_skipped("whale-x/.hidden"));
+}
+
+#[test]
+fn a_comment_is_told_from_code() {
+    assert!(is_comment("    // x"));
+    assert!(is_comment("/// x"));
+    assert!(is_comment("/* x"));
+    assert!(is_comment("     * x"));
+    assert!(is_comment("     */"));
+    assert!(is_comment("     *"));
+    assert!(!is_comment("    *slot = std::env::var(\"X\");"));
+    assert!(!is_comment("    let x = 1; // y"));
 }
 
 #[test]

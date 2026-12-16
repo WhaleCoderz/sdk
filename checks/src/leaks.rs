@@ -64,10 +64,15 @@ fn package_problems(files: &Files) -> Vec<String> {
 }
 
 /// A library reads no environment variable: the game reads its own and
-/// passes the value.
+/// passes the value. A build script may.
 fn environment_problems(files: &Files) -> Vec<String> {
     let mut out = Vec::new();
-    for (path, text) in files.iter().filter(|(path, _)| library_of(path).is_some()) {
+    // A build script is run by Cargo, which hands it its variables.
+    let is_build_script = |path: &str| path.ends_with("/build.rs");
+    for (path, text) in files
+        .iter()
+        .filter(|(path, _)| library_of(path).is_some() && !is_build_script(path))
+    {
         let read = if path.ends_with(".rs") {
             "env::var"
         } else if is_java(path) {
@@ -87,21 +92,27 @@ fn environment_problems(files: &Files) -> Vec<String> {
     out
 }
 
-/// The issue numbers of a text: `#` and a digit, not inside a word or an
-/// HTML entity (`&#38;`).
+/// The issue numbers of a text: `#` and a run of digits (`#801`,
+/// `owner/repo#801`), and the number of an `/issues/` or `/pull/` link. A
+/// run with a letter (a colour such as `#1e90ff`, a format such as
+/// `{:#04x}`), a leading `0` (`#000`) or an HTML entity (`&#38;`) is no issue.
 fn issue_numbers(text: &str) -> Vec<&str> {
-    text.match_indices('#')
-        .filter(|(at, _)| {
-            let before = text[..*at].chars().next_back();
-            !before.is_some_and(|c| c.is_alphanumeric() || c == '&')
-        })
-        .map(|(at, _)| {
-            let rest = &text[at + 1..];
+    let after_hash = text
+        .match_indices('#')
+        .filter(|(at, _)| !text[..*at].ends_with('&'))
+        .map(|(at, _)| &text[at + 1..]);
+    let after_link = ["/issues/", "/pull/"]
+        .iter()
+        .flat_map(|link| text.split(link).skip(1));
+    after_hash
+        .chain(after_link)
+        .map(|rest| {
             &rest[..rest
-                .find(|c: char| !c.is_ascii_digit())
+                .find(|c: char| !c.is_alphanumeric())
                 .unwrap_or(rest.len())]
         })
-        .filter(|number| !number.is_empty())
+        .filter(|run| run.chars().all(|c| c.is_ascii_digit()))
+        .filter(|run| !run.is_empty() && !run.starts_with('0'))
         .collect()
 }
 
@@ -199,6 +210,13 @@ fn a_library_reads_no_environment_variable() {
         ),
         0
     );
+    // A build script is handed its variables by Cargo.
+    assert_eq!(at("whale-x/build.rs", "std::env::var(\"OUT_DIR\")"), 0);
+    // A deref assignment is code, not a block comment's line.
+    assert_eq!(
+        at("whale-x/src/a.rs", "    *slot = std::env::var(\"X\").ok();"),
+        1
+    );
     // An example is a game: it may read one.
     assert_eq!(at("examples/demo/src/main.rs", "std::env::var(\"X\")"), 0);
     assert_clean(environment_problems(&repository()));
@@ -208,7 +226,7 @@ fn a_library_reads_no_environment_variable() {
 fn a_readme_cites_no_issue_and_no_game_path() {
     let at = |path: &str, text: &str| readme_problems(&planted(&[(path, text)])).len();
     assert_eq!(
-        at("whale-x/README.md", "The form waits for the calm (#801)."),
+        at("whale-x/README.md", "The ad waits for the answer (#42)."),
         1
     );
     assert_eq!(at("README.md", "#12 and #13"), 2);
@@ -223,15 +241,27 @@ fn a_readme_cites_no_issue_and_no_game_path() {
         at("whale-x/README.md", "Add it to `android/app/build.gradle`."),
         1
     );
-    // A heading, an anchor, a colour, an entity and a non-README are not issues.
+    // A heading, an anchor, colours, an entity and a non-README are not issues.
     assert_eq!(
         at(
             "whale-x/README.md",
-            "# whale-x\n## 2. Setup\n[x](#setup) `#fff` a&#38;b"
+            "# whale-x\n## 2. Setup\n[x](#setup) `#fff` `#000` a&#38;b"
         ),
         0
     );
-    assert_eq!(at("whale-x/src/a.rs", "// The form waits (#801)."), 0);
-    assert_eq!(issue_numbers("(#801), x#2, #3."), vec!["801", "3"]);
+    assert_eq!(at("whale-x/src/a.rs", "// The ad waits (#42)."), 0);
+    // Another repository's issue, by reference or by link.
+    assert_eq!(at("whale-x/README.md", "Fixed in someone/game#42."), 1);
+    assert_eq!(
+        at(
+            "whale-x/README.md",
+            "See https://github.com/someone/game/issues/42."
+        ),
+        1
+    );
+    assert_eq!(
+        issue_numbers("(#42), x#2, #3. #000 #1e90ff {:#04x} /pull/7"),
+        vec!["42", "2", "3", "7"]
+    );
     assert_clean(readme_problems(&repository()));
 }
