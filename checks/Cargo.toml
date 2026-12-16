@@ -1,0 +1,13 @@
+[package]
+name = "sdk-checks"
+version = "0.1.0"
+edition = "2024"
+publish = false
+license = "MIT OR Apache-2.0"
+description = "The rules every library of the SDK keeps, as tests over the repository's files"
+
+[dev-dependencies]
+# The JNI name of a `native` method, as the libraries export it.
+whale-android = { path = "../whale-android" }
+# The manifests, read as TOML and not line by line.
+toml = "1.2"
