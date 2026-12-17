@@ -1,0 +1,59 @@
+name: Bug report
+description: Something does not work as documented
+labels: [bug]
+body:
+  - type: dropdown
+    id: library
+    attributes:
+      label: Library
+      options:
+        - whale-android
+        - whale-consent
+        - whale-ads
+        - whale-store
+        - whale-telemetry
+        - whale-remote-config
+        - whale-attribution
+    validations:
+      required: true
+  - type: input
+    id: commit
+    attributes:
+      label: SDK commit or tag
+      description: The commit of this repository your game uses.
+      placeholder: "main at 1382386"
+    validations:
+      required: true
+  - type: input
+    id: bevy-version
+    attributes:
+      label: Bevy version
+      description: If you use the library's Bevy layer.
+      placeholder: "0.19.1"
+  - type: input
+    id: device
+    attributes:
+      label: Device and Android version
+      placeholder: "Pixel 8, Android 15 (API 35)"
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      description: What you did, what you expected and what happened instead. Include a minimal example if you can.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: The logcat lines of the library and of the SDK underneath, if any.
+      render: text
+  - type: checkboxes
+    id: secrets
+    attributes:
+      label: Secrets
+      options:
+        - label: I removed API keys, ad unit and app ids, purchase tokens and other credentials from everything I pasted here.
+          required: true

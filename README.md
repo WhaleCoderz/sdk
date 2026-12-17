@@ -5,7 +5,12 @@ needs (consent, rewarded ads, in-app purchases, analytics and crash
 reports, remote config, install attribution), each one a Rust crate and an
 Android library module in Java. They run in a Bevy game on Google Play.
 
-The libraries are 0.x: their API can still change between versions.
+This project is not affiliated with or endorsed by Google, RevenueCat or
+Tenjin. Google, Google Play, AdMob and Firebase are trademarks of Google
+LLC; RevenueCat and Tenjin are trademarks of their respective owners.
+
+> **Pre-1.0.** The API can still change between 0.x versions, and the
+> libraries have no release yet: a game takes them by commit.
 
 | Library | What it does | SDK underneath |
 |---|---|---|
@@ -19,6 +24,31 @@ The libraries are 0.x: their API can still change between versions.
 
 Each library's README has its order of use, the console steps and the
 traps already found on real phones.
+
+## Platforms
+
+Android, on `arm64-v8a` and `armeabi-v7a`, API 31 or later: the
+libraries run in a game on Google Play. On a desktop each library builds
+with a stand-in for its SDK, so a game runs and is tested without a
+phone; the CI builds and tests on Linux, and macOS and Windows have not
+been tried. iOS and the web are not supported.
+
+## Compatibility
+
+| whale-* | Bevy (optional layer) | Android | Java | Gradle |
+|---------|-----------------------|---------|------|--------|
+| 0.1     | 0.19                  | `minSdk 31`, `compileSdk 36` | JDK 17 | 8.11 (Android Gradle plugin 8.7) |
+
+The SDKs underneath, at the versions in
+[`gradle/libs.versions.toml`](gradle/libs.versions.toml):
+
+| SDK | Version | Library |
+|-----|---------|---------|
+| Google User Messaging Platform | 4.0.0 | `whale-consent` |
+| Google GMA Next-Gen SDK | 1.7.0 | `whale-ads` |
+| RevenueCat | 11.7.0 | `whale-store` |
+| Firebase (BOM) | 35.1.0 | `whale-telemetry`, `whale-remote-config` |
+| Tenjin | 2.1.0 | `whale-attribution` |
 
 ## How they are built
 
@@ -113,37 +143,25 @@ consent answer first, then a rewarded ad, with the stand-ins and no window.
 cargo run -p rewarded-example
 ```
 
-## Checking a change
+## Testing
 
-```sh
-cargo fmt --all --check
-cargo clippy --workspace --all-targets --all-features -- -D warnings
-cargo test --workspace --all-features
-# The Android code (cargo-ndk and the Android NDK). Bevy for Android needs
-# an activity, which a game always turns on: the example stays out, and a
-# library with a Bevy layer gets one.
-cargo ndk -t arm64-v8a -t armeabi-v7a -P 31 clippy --workspace --exclude rewarded-example -- -D warnings
-cargo ndk -t arm64-v8a -t armeabi-v7a -P 31 clippy -p whale-consent --all-features --features bevy/android-game-activity -- -D warnings
-cargo ndk -t arm64-v8a -t armeabi-v7a -P 31 clippy -p whale-telemetry --all-features --features bevy/android-game-activity -- -D warnings
-# The Java (JDK 17 and the Android SDK):
-./gradlew compileReleaseJavaWithJavac
-```
+`cargo test --workspace --all-features` runs each library's tests and the
+rules every library keeps, which are tests in [`checks`](checks) over the
+repository's own files (`cargo test -p sdk-checks`): a `whale-*` folder
+with its manifest and README, no dependency but `whale-android`, one Bevy
+without its default features, versions written in each crate, the Java in
+its own package, an exported function for every `native` method, no key,
+and nothing of a game.
 
-The CI runs the same, and each library alone, with and without its
-features, so none depends on a feature of another by accident.
+The full list of commands a change must pass, the Android clippy and the
+Java included, is in [AGENTS.md](AGENTS.md). The CI runs them on every
+pull request, and each library alone, with and without its features.
 
-The rules every library keeps are tests in [`checks`](checks), over the
-repository's own files (`cargo test -p sdk-checks`, also part of the tests
-above): a `whale-*` folder with its manifest and README, the metadata, no
-dependency but `whale-android` and none from git or from outside the
-repository, one Bevy taken as `bevy` without its default features, versions
-written in each crate (no `workspace = true`, so a game can take one
-library by `git`), the Java in its own package and folder, an exported
-`extern "system"` function for every `native` method, no key, and nothing
-of a game (no other Java package, no environment variable read by a
-library, no issue number in any file, no game path in a README). A failing
-check is fixed in the library. If the check is what is wrong, fix it and
-plant the case that fooled it.
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Participation is governed by the
+[Code of Conduct](CODE_OF_CONDUCT.md). Report vulnerabilities as described
+in [SECURITY.md](SECURITY.md).
 
 ## License
 
@@ -156,4 +174,5 @@ Apache-2.0 license, shall be dual licensed as above, without any additional
 terms or conditions.
 
 The SDKs underneath (Google, Firebase, RevenueCat, Tenjin) are not part of
-this repository: Gradle downloads them, under their own terms.
+this repository: Gradle downloads them, under their own terms. See
+[NOTICE](NOTICE) for the Gradle wrapper and the trademarks.

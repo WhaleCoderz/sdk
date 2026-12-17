@@ -1,0 +1,22 @@
+name: Feature request
+description: Suggest an addition to a library, or an SDK the libraries do not cover yet
+labels: [enhancement]
+body:
+  - type: input
+    id: library
+    attributes:
+      label: Library or SDK
+      description: Which library does this concern, or which SDK is missing?
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What do you need and why?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed API or behaviour
+      description: Optional.
