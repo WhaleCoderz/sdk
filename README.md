@@ -9,8 +9,10 @@ This project is not affiliated with or endorsed by Google, RevenueCat or
 Tenjin. Google, Google Play, AdMob and Firebase are trademarks of Google
 LLC; RevenueCat and Tenjin are trademarks of their respective owners.
 
-> **Pre-1.0.** The API can still change between 0.x versions, and the
-> libraries have no release yet: a game takes them by commit.
+> **Pre-1.0.** The API can still change between 0.x versions. A version
+> is a git tag of this repository, the same for every library (`v0.1.0`).
+> The libraries are not on crates.io: it would carry only their Rust half,
+> and a commit or a tag gives both halves at once.
 
 | Library | What it does | SDK underneath |
 |---|---|---|
@@ -87,6 +89,14 @@ whale-ads = { path = "sdk/whale-ads" }
 Depending through `git` with a `tag` works too. Use the same tag for every
 `whale-*` crate: `whale-android` keeps global state, and two revisions
 would build two copies of it, only one of them initialized.
+
+```toml
+whale-android = { git = "https://github.com/WhaleCoderz/sdk", tag = "v0.1.0" }
+whale-ads = { git = "https://github.com/WhaleCoderz/sdk", tag = "v0.1.0" }
+```
+
+The Gradle side then needs the same commit on disk, so a submodule at the
+tag stays the simpler way to get both halves.
 
 In the game's `android/settings.gradle`, include each library's module and
 the catalog with the SDK versions:
