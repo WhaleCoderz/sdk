@@ -1,0 +1,15 @@
+WhaleCoderz SDK
+Copyright (c) 2026 WhaleCoderz
+
+This project is not affiliated with or endorsed by Google, RevenueCat or
+Tenjin. Google, Google Play, AdMob and Firebase are trademarks of Google
+LLC. RevenueCat and Tenjin are trademarks of their respective owners.
+
+The SDKs the libraries wrap (Google's User Messaging Platform and GMA
+Next-Gen SDK, Firebase, RevenueCat and Tenjin) are not part of this
+repository: Gradle downloads them, under their own terms.
+
+This product includes the Gradle wrapper from Gradle (https://gradle.org),
+Copyright 2015 the original author or authors, licensed under the Apache
+License, Version 2.0: gradlew, gradlew.bat and
+gradle/wrapper/gradle-wrapper.jar.
