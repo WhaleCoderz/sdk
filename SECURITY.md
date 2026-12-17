@@ -2,8 +2,8 @@
 
 ## Supported versions
 
-The libraries have no releases yet. Only the latest commit of `main`
-receives security fixes.
+A version is a git tag of this repository, the same for every library.
+Only the latest tag and `main` receive security fixes.
 
 ## Reporting a vulnerability
 
@@ -18,5 +18,5 @@ ids, RevenueCat or Tenjin keys, a `google-services.json`, purchase tokens or
 receipts. Redact them first.
 
 You will get an acknowledgement as soon as a maintainer can respond. Fixes
-land on `main` and are credited in their pull request unless you prefer to
-stay anonymous.
+land on `main`, then in a new tag, and are credited in their pull request
+unless you prefer to stay anonymous.
